@@ -13,6 +13,7 @@ export function NewsletterForm({ compact = false }: { compact?: boolean }) {
     if (!/^\S+@\S+\.\S+$/.test(email)) { setState('error'); setMsg('Enter a valid email'); return; }
     setState('busy');
     const sb = createClient();
+    if (!sb) { setState('error'); setMsg('Signup is unavailable right now'); return; }
     const { error } = await sb.from('newsletter_subscribers').insert({ email: email.toLowerCase(), source: compact ? 'footer' : 'homepage' });
     if (error && !error.message.includes('duplicate')) { setState('error'); setMsg('Something went wrong'); return; }
     setState('done');

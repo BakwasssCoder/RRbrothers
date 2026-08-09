@@ -23,6 +23,7 @@ export function MediaLibrary({ initial }: { initial: any[] }) {
   async function upload(files: FileList) {
     setBusy(true);
     const sb = createClient();
+    if (!sb) { setBusy(false); push('Uploads unavailable', 'error'); return; }
     const added: any[] = [];
     for (const file of Array.from(files)) {
       const path = `${Date.now()}-${file.name.replace(/[^\w.-]/g, '_')}`;

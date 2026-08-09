@@ -71,7 +71,9 @@ export function ProductForm({ product, categories, brands }: {
     if (!form.category_id) { setAttrDefs([]); return; }
     const cat = categories.find((c) => c.id === form.category_id);
     const ids = [form.category_id, cat?.parent_id].filter(Boolean) as string[];
-    createClient().from('category_attributes').select('*').in('category_id', ids).order('sort_order')
+    const sb = createClient();
+    if (!sb) return;
+    sb.from('category_attributes').select('*').in('category_id', ids).order('sort_order')
       .then(({ data }) => setAttrDefs((data ?? []) as CategoryAttribute[]));
   }, [form.category_id, categories]);
 

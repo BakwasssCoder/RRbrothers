@@ -13,7 +13,9 @@ export function ProfileForm({ profile }: { profile: any }) {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    const { error } = await createClient().from('profiles')
+    const sb = createClient();
+    if (!sb) { setBusy(false); push('Could not save', 'error'); return; }
+    const { error } = await sb.from('profiles')
       .update({ full_name: name, phone, marketing_opt_in: optIn }).eq('id', profile.id);
     setBusy(false);
     push(error ? 'Could not save' : 'Profile updated', error ? 'error' : 'ok');

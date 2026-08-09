@@ -17,6 +17,7 @@ export function AuthForm({ next = '/account', admin = false }: { next?: string; 
     e.preventDefault();
     setBusy(true);
     const sb = createClient();
+    if (!sb) { setBusy(false); push('Sign-in is unavailable — the app is missing its Supabase configuration.', 'error'); return; }
 
     if (mode === 'signup') {
       const { error } = await sb.auth.signUp({

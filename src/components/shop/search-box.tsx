@@ -34,6 +34,7 @@ export function SearchBox({ categories }: { categories: Category[] }) {
     if (value.trim().length < 2) { setSuggestions([]); return; }
     timer.current = setTimeout(async () => {
       const sb = createClient();
+      if (!sb) return;
       const { data } = await sb.from('products')
         .select('id,name,slug,price,sale_price,product_images(url,is_primary)')
         .eq('status', 'published')

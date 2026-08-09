@@ -48,6 +48,7 @@ export function BuyBox({ product }: { product: Product }) {
   async function notifyMe() {
     if (!/^\S+@\S+\.\S+$/.test(notifyEmail)) { push('Enter a valid email', 'error'); return; }
     const sb = createClient();
+    if (!sb) { push('Could not save. Try again.', 'error'); return; }
     const { error } = await sb.from('back_in_stock_requests')
       .insert({ product_id: product.id, variant_id: variantId, email: notifyEmail.toLowerCase() });
     if (error) { push('Could not save. Try again.', 'error'); return; }

@@ -23,7 +23,9 @@ export function ReturnRequestForm({ orders, userId }: {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    const { error } = await createClient().from('returns')
+    const sb = createClient();
+    if (!sb) { setBusy(false); push('Could not submit request', 'error'); return; }
+    const { error } = await sb.from('returns')
       .insert({ order_id: orderId, user_id: userId, reason, description: description || null });
     setBusy(false);
     if (error) { push('Could not submit request', 'error'); return; }

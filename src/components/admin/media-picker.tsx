@@ -22,7 +22,9 @@ export function MediaPicker({ folder = 'products', multiple = true, onPick, onCl
   useEffect(() => { void load(); /* eslint-disable-next-line */ }, [bucket]);
 
   async function load() {
-    const { data } = await createClient().from('media').select('id,url,filename')
+    const sb = createClient();
+    if (!sb) return;
+    const { data } = await sb.from('media').select('id,url,filename')
       .eq('folder', bucket).order('created_at', { ascending: false }).limit(120);
     setItems(data ?? []);
   }
@@ -30,6 +32,7 @@ export function MediaPicker({ folder = 'products', multiple = true, onPick, onCl
   async function upload(files: FileList) {
     setBusy(true);
     const sb = createClient();
+    if (!sb) { setBusy(false); push('Uploads unavailable', 'error'); return; }
     for (const file of Array.from(files)) {
       const path = `${Date.now()}-${file.name.replace(/[^\w.-]/g, '_')}`;
       const { error } = await sb.storage.from(bucket).upload(path, file, { cacheControl: '31536000', upsert: false });
@@ -47,7 +50,9 @@ export function MediaPicker({ folder = 'products', multiple = true, onPick, onCl
 
   async function addByUrl() {
     if (!/^https?:\/\//.test(urlInput)) { push('Enter a valid image URL', 'error'); return; }
-    await createClient().from('media').insert({ url: urlInput, folder: bucket, filename: urlInput.split('/').pop() });
+    const sb = createClient();
+    if (!sb) { push('Media library unavailable', 'error'); return; }
+    await sb.from('media').insert({ url: urlInput, folder: bucket, filename: urlInput.split('/').pop() });
     setUrlInput(''); await load(); push('Image added');
   }
 

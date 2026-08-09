@@ -75,7 +75,7 @@ export function AdminSidebar({ email, name }: { email: string; name: string }) {
           <Link href="/" target="_blank" className="inline-flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-wideish text-brass">
             <ExternalLink size={11} /> View store
           </Link>
-          <button onClick={async () => { await createClient().auth.signOut(); window.location.href = '/admin/login'; }}
+          <button onClick={async () => { await createClient()?.auth.signOut(); window.location.href = '/admin/login'; }}
             className="ml-auto inline-flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-wideish text-smoke hover:text-oxblood-600">
             <LogOut size={11} /> Sign out
           </button>

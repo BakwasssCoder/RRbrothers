@@ -23,6 +23,7 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
     setHydrated(true);
 
     const sb = createClient();
+    if (!sb) return;
     sb.auth.getUser().then(async ({ data }) => {
       const uid = data.user?.id ?? null;
       setUserId(uid);
@@ -46,8 +47,8 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
     setIds((prev) => {
       const on = prev.includes(id);
       const next = on ? prev.filter((x) => x !== id) : [...prev, id];
-      if (userId) {
-        const sb = createClient();
+      const sb = createClient();
+      if (userId && sb) {
         if (on) sb.from('wishlists').delete().eq('user_id', userId).eq('product_id', id).then(() => {});
         else sb.from('wishlists').insert({ user_id: userId, product_id: id }).then(() => {});
       }

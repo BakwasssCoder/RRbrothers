@@ -14,7 +14,7 @@ export function AddressManager({ initial, userId }: { initial: Address[]; userId
   const sb = createClient();
 
   async function save() {
-    if (!draft) return;
+    if (!draft || !sb) return;
     const { data, error } = await sb.from('addresses')
       .insert({ ...draft, user_id: userId }).select().single();
     if (error) { push('Could not save address', 'error'); return; }
@@ -22,12 +22,14 @@ export function AddressManager({ initial, userId }: { initial: Address[]; userId
   }
 
   async function remove(id: string) {
+    if (!sb) return;
     const { error } = await sb.from('addresses').delete().eq('id', id);
     if (error) { push('Could not delete', 'error'); return; }
     setList(list.filter((a) => a.id !== id)); push('Address removed');
   }
 
   async function makeDefault(id: string) {
+    if (!sb) return;
     await sb.from('addresses').update({ is_default: false }).eq('user_id', userId);
     await sb.from('addresses').update({ is_default: true }).eq('id', id);
     setList(list.map((a) => ({ ...a, is_default: a.id === id })));

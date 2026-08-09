@@ -17,6 +17,7 @@ export function ReviewForm({ productId }: { productId: string }) {
     e.preventDefault();
     setBusy(true);
     const sb = createClient();
+    if (!sb) { push('Reviews are unavailable right now.', 'error'); setBusy(false); return; }
     const { data: { user } } = await sb.auth.getUser();
     if (!user) { push('Please sign in to leave a review.', 'error'); setBusy(false); return; }
     const { error } = await sb.from('reviews').insert({

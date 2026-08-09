@@ -14,6 +14,7 @@ export function WishlistView() {
     if (!hydrated) return;
     if (!ids.length) { setProducts([]); return; }
     const sb = createClient();
+    if (!sb) { setProducts([]); return; }
     sb.from('products')
       .select(`*, category:categories(id,name,slug,kind),
                images:product_images(id,url,alt,sort_order,is_primary),
