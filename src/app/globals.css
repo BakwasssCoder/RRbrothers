@@ -1,0 +1,72 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body {
+    @apply bg-ink text-bone font-sans antialiased;
+    background-image: radial-gradient(rgba(255,255,255,.05) 1px, transparent 1px);
+    background-size: 4px 4px;
+  }
+  ::selection { background: #C9A227; color: #0B0B0C; }
+  :focus-visible { outline: 2px solid #C9A227; outline-offset: 3px; }
+  h1,h2,h3 { @apply font-display uppercase; }
+}
+
+@layer components {
+  .container-x { @apply mx-auto w-full max-w-[1440px] px-5 md:px-8 lg:px-12; }
+
+  /* Editorial kicker / archive label */
+  .kicker {
+    @apply inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-ultra text-brass;
+  }
+  .rule { @apply h-px w-full bg-bone/15; }
+
+  /* Comic panel */
+  .panel {
+    @apply relative border border-bone/20 bg-ink-800;
+  }
+  .panel-hard { @apply border-2 border-bone shadow-panel; }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap font-display uppercase tracking-wideish text-sm
+           px-6 py-3.5 transition-all duration-200 disabled:opacity-40 disabled:pointer-events-none;
+  }
+  .btn-primary { @apply btn bg-bone text-ink hover:bg-brass hover:text-ink; }
+  .btn-brass  { @apply btn bg-brass text-ink hover:bg-brass-300; }
+  .btn-ghost  { @apply btn border border-bone/30 text-bone hover:border-brass hover:text-brass; }
+  .btn-sm     { @apply px-4 py-2 text-xs; }
+
+  .input {
+    @apply w-full bg-ink-800 border border-bone/20 px-4 py-3 text-sm text-bone placeholder:text-smoke
+           focus:border-brass focus:outline-none transition-colors;
+  }
+  .label { @apply block font-mono text-[10px] uppercase tracking-wideish text-smoke mb-1.5; }
+
+  .badge {
+    @apply inline-block font-mono text-[9px] uppercase tracking-wideish px-2 py-1 border;
+  }
+  .badge-new  { @apply badge border-brass text-brass bg-ink/80; }
+  .badge-sale { @apply badge border-oxblood bg-oxblood text-bone; }
+  .badge-out  { @apply badge border-smoke text-smoke bg-ink/80; }
+
+  .skeleton { @apply relative overflow-hidden bg-ink-700; }
+  .skeleton::after {
+    content:''; @apply absolute inset-0 -translate-x-full animate-shimmer;
+    background: linear-gradient(90deg, transparent, rgba(245,241,232,.07), transparent);
+  }
+
+  .link-underline {
+    @apply relative after:absolute after:left-0 after:-bottom-0.5 after:h-px after:w-0 after:bg-brass
+           after:transition-all hover:after:w-full;
+  }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+}
