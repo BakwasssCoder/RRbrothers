@@ -24,6 +24,40 @@ const DEFAULT_SETTINGS = {
   cod_enabled: true, cod_fee: 49, cod_max_order_value: 5000, return_window_days: 7,
 } as SiteSettings;
 
+
+type SB = ReturnType<typeof createClient>;
+
+/**
+ * Runs a query with the request-scoped client, returning `fallback` if the
+ * database is unreachable or unconfigured. Next's dynamic-rendering bailout is
+ * always re-thrown — swallowing it would silently break rendering.
+ */
+async function safe<T>(fallback: T, fn: (sb: SB) => Promise<T>): Promise<T> {
+  let sb: SB;
+  try {
+    sb = createClient();
+  } catch (e) {
+    rethrowIfNextBailout(e);
+    console.warn('[supabase]', (e as Error).message);
+    return fallback;
+  }
+  try {
+    return await fn(sb);
+  } catch (e) {
+    rethrowIfNextBailout(e);
+    console.warn('[supabase query]', (e as Error).message);
+    return fallback;
+  }
+}
+
+/** True when the storefront has no usable database connection. */
+export async function isConfigured(): Promise<boolean> {
+  return safe(false, async (sb) => {
+    const { error } = await sb.from('site_settings').select('id').limit(1);
+    return !error;
+  });
+}
+
 export const getSettings = cache(async (): Promise<SiteSettings> => {
   try {
     const sb = createClient();
@@ -51,21 +85,21 @@ export const getNavCategories = cache(async (): Promise<Category[]> => {
   }
 });
 
-export const getCategoryBySlug = cache(async (slug: string) => {
-  const sb = createClient();
-  const { data } = await sb.from('categories').select('*').eq('slug', slug).maybeSingle();
-  return data as Category | null;
-});
+export const getCategoryBySlug = cache(async (slug: string) =>
+  safe<Category | null>(null, async (sb) => {
+    const { data } = await sb.from('categories').select('*').eq('slug', slug).maybeSingle();
+    return (data as Category) ?? null;
+  }));
 
-export const getCategoryAttributes = cache(async (categoryId: string): Promise<CategoryAttribute[]> => {
-  const sb = createClient();
-  // attributes may be defined on the parent category — walk up one level
-  const { data: cat } = await sb.from('categories').select('id,parent_id').eq('id', categoryId).maybeSingle();
-  const ids = [categoryId, cat?.parent_id].filter(Boolean) as string[];
-  const { data } = await sb.from('category_attributes').select('*')
-    .in('category_id', ids).order('sort_order');
-  return (data ?? []) as CategoryAttribute[];
-});
+export const getCategoryAttributes = cache(async (categoryId: string): Promise<CategoryAttribute[]> =>
+  safe<CategoryAttribute[]>([], async (sb) => {
+    // attributes may be defined on the parent category — walk up one level
+    const { data: cat } = await sb.from('categories').select('id,parent_id').eq('id', categoryId).maybeSingle();
+    const ids = [categoryId, cat?.parent_id].filter(Boolean) as string[];
+    const { data } = await sb.from('category_attributes').select('*')
+      .in('category_id', ids).order('sort_order');
+    return (data ?? []) as CategoryAttribute[];
+  }));
 
 export const getHomepageSections = cache(async (): Promise<HomepageSection[]> => {
   try {
@@ -80,16 +114,16 @@ export const getHomepageSections = cache(async (): Promise<HomepageSection[]> =>
   }
 });
 
-export const getActiveHeroBanner = cache(async (): Promise<Banner | null> => {
-  const sb = createClient();
-  const now = new Date().toISOString();
-  const { data } = await sb.from('banners').select('*')
-    .eq('position', 'hero').eq('is_active', true)
-    .or(`starts_at.is.null,starts_at.lte.${now}`)
-    .order('priority', { ascending: false }).limit(5);
-  const list = (data ?? []) as Banner[];
-  return list.find((b) => !b.ends_at || new Date(b.ends_at) > new Date()) ?? null;
-});
+export const getActiveHeroBanner = cache(async (): Promise<Banner | null> =>
+  safe<Banner | null>(null, async (sb) => {
+    const now = new Date().toISOString();
+    const { data } = await sb.from('banners').select('*')
+      .eq('position', 'hero').eq('is_active', true)
+      .or(`starts_at.is.null,starts_at.lte.${now}`)
+      .order('priority', { ascending: false }).limit(5);
+    const list = (data ?? []) as Banner[];
+    return list.find((b) => !b.ends_at || new Date(b.ends_at) > new Date()) ?? null;
+  }));
 
 export interface ProductQuery {
   categorySlug?: string;
@@ -181,71 +215,77 @@ export async function getProducts(q: ProductQuery = {}): Promise<{ products: Pro
   return { products: (data ?? []) as Product[], count: count ?? 0 };
 }
 
-export const getProductBySlug = cache(async (slug: string): Promise<Product | null> => {
-  const sb = createClient();
-  const { data } = await sb.from('products').select(PRODUCT_SELECT).eq('slug', slug).maybeSingle();
-  return (data as Product) ?? null;
-});
+export const getProductBySlug = cache(async (slug: string): Promise<Product | null> =>
+  safe<Product | null>(null, async (sb) => {
+    const { data } = await sb.from('products').select(PRODUCT_SELECT).eq('slug', slug).maybeSingle();
+    return (data as Product) ?? null;
+  }));
 
-export async function getRelatedProducts(p: Product, limit = 4) {
+export async function getRelatedProducts(p: Product, limit = 4): Promise<Product[]> {
   if (!p.category_id) return [];
-  const sb = createClient();
-  const { data } = await sb.from('products').select(PRODUCT_SELECT)
-    .eq('status', 'published').eq('category_id', p.category_id).neq('id', p.id).limit(limit);
-  return (data ?? []) as Product[];
+  return safe<Product[]>([], async (sb) => {
+    const { data } = await sb.from('products').select(PRODUCT_SELECT)
+      .eq('status', 'published').eq('category_id', p.category_id).neq('id', p.id).limit(limit);
+    return (data ?? []) as Product[];
+  });
 }
 
 /** Best sellers derived from real order data — never fabricated. */
 export async function getBestSellers(limit = 8): Promise<Product[]> {
-  const sb = createClient();
-  const { data } = await sb.from('products').select(PRODUCT_SELECT)
-    .eq('status', 'published')
-    .order('units_sold', { ascending: false })
-    .order('rating_count', { ascending: false })
-    .limit(limit);
-  return (data ?? []) as Product[];
+  return safe<Product[]>([], async (sb) => {
+    const { data } = await sb.from('products').select(PRODUCT_SELECT)
+      .eq('status', 'published')
+      .order('units_sold', { ascending: false })
+      .order('rating_count', { ascending: false })
+      .limit(limit);
+    return (data ?? []) as Product[];
+  });
 }
 
 export async function getGiftSets(limit = 12): Promise<GiftSet[]> {
-  const sb = createClient();
-  const { data } = await sb.from('gift_sets')
-    .select('*, items:gift_set_items(product_id,quantity,product:products(id,name,slug))')
-    .eq('is_published', true).order('sort_order').limit(limit);
-  return (data ?? []) as GiftSet[];
+  return safe<GiftSet[]>([], async (sb) => {
+    const { data } = await sb.from('gift_sets')
+      .select('*, items:gift_set_items(product_id,quantity,product:products(id,name,slug))')
+      .eq('is_published', true).order('sort_order').limit(limit);
+    return (data ?? []) as GiftSet[];
+  });
 }
 
-export const getGiftSetBySlug = cache(async (slug: string) => {
-  const sb = createClient();
-  const { data } = await sb.from('gift_sets')
-    .select('*, items:gift_set_items(product_id,quantity,product:products(id,name,slug,images:product_images(url,is_primary)))')
-    .eq('slug', slug).maybeSingle();
-  return (data as GiftSet) ?? null;
-});
+export const getGiftSetBySlug = cache(async (slug: string) =>
+  safe<GiftSet | null>(null, async (sb) => {
+    const { data } = await sb.from('gift_sets')
+      .select('*, items:gift_set_items(product_id,quantity,product:products(id,name,slug,images:product_images(url,is_primary)))')
+      .eq('slug', slug).maybeSingle();
+    return (data as GiftSet) ?? null;
+  }));
 
 export async function getCollections(featuredOnly = false): Promise<Collection[]> {
-  const sb = createClient();
-  let b = sb.from('collections').select('*').eq('is_published', true).order('display_order');
-  if (featuredOnly) b = b.eq('is_featured', true);
-  const { data } = await b;
-  return (data ?? []) as Collection[];
+  return safe<Collection[]>([], async (sb) => {
+    let b = sb.from('collections').select('*').eq('is_published', true).order('display_order');
+    if (featuredOnly) b = b.eq('is_featured', true);
+    const { data } = await b;
+    return (data ?? []) as Collection[];
+  });
 }
 
 export async function getProductReviews(productId: string): Promise<Review[]> {
-  const sb = createClient();
-  const { data } = await sb.from('reviews').select('*')
-    .eq('product_id', productId).eq('status', 'approved')
-    .order('is_featured', { ascending: false }).order('created_at', { ascending: false });
-  return (data ?? []) as Review[];
+  return safe<Review[]>([], async (sb) => {
+    const { data } = await sb.from('reviews').select('*')
+      .eq('product_id', productId).eq('status', 'approved')
+      .order('is_featured', { ascending: false }).order('created_at', { ascending: false });
+    return (data ?? []) as Review[];
+  });
 }
 
 export async function getFeaturedReviews(limit = 6): Promise<Review[]> {
-  const sb = createClient();
-  const { data } = await sb.from('reviews')
-    .select('*, product:products(name,slug)')
-    .eq('status', 'approved').gte('rating', 4)
-    .order('is_featured', { ascending: false }).order('created_at', { ascending: false })
-    .limit(limit);
-  return (data ?? []) as Review[];
+  return safe<Review[]>([], async (sb) => {
+    const { data } = await sb.from('reviews')
+      .select('*, product:products(name,slug)')
+      .eq('status', 'approved').gte('rating', 4)
+      .order('is_featured', { ascending: false }).order('created_at', { ascending: false })
+      .limit(limit);
+    return (data ?? []) as Review[];
+  });
 }
 
 /** Available units for a product/variant, honouring reservations. */

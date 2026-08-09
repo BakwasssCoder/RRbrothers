@@ -11,6 +11,7 @@ import { TrustBand } from '@/components/home/trust-band';
 import { StoryBand } from '@/components/home/story-band';
 import { ReviewsBand } from '@/components/home/reviews-band';
 import { NewsletterBand } from '@/components/home/newsletter-band';
+import { SetupNotice } from '@/components/home/setup-notice';
 
 
 const CAMPAIGN_CATEGORY: Record<string, string> = {
@@ -19,6 +20,11 @@ const CAMPAIGN_CATEGORY: Record<string, string> = {
 
 export default async function HomePage() {
   const [sections, banner] = await Promise.all([getHomepageSections(), getActiveHeroBanner()]);
+
+  // No sections at all means the database is unreachable or unseeded — say so
+  // plainly rather than serving an empty page.
+  if (!sections.length) return <SetupNotice />;
+
   const by = (k: string) => sections.find((s) => s.key === k);
 
   // Every section is CMS-driven: disabled sections simply never load their data.
