@@ -13,7 +13,6 @@ export const metadata: Metadata = {
   description: 'Reduced pieces from the RR BROTHERS archive. Real prices, real savings.',
   alternates: { canonical: '/sale' },
 };
-export const revalidate = 60;
 
 export default async function SalePage({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
   const { query, page } = parseShopParams(searchParams, { onSale: true, sort: 'discount' });

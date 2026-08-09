@@ -12,7 +12,6 @@ import { StoryBand } from '@/components/home/story-band';
 import { ReviewsBand } from '@/components/home/reviews-band';
 import { NewsletterBand } from '@/components/home/newsletter-band';
 
-export const revalidate = 120;
 
 const CAMPAIGN_CATEGORY: Record<string, string> = {
   watches: 'watches', fragrance: 'fragrance', attar: 'attar', eyewear: 'eyewear',

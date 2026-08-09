@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { Oswald, Inter } from 'next/font/google';
 import { requireAdmin } from '@/lib/admin/guard';
 import { AdminSidebar } from '@/components/admin/sidebar';
 

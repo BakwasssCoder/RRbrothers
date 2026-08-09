@@ -12,7 +12,6 @@ export const metadata: Metadata = {
   description: 'Just dropped at RR BROTHERS — the newest watches, fragrances, attars and accessories.',
   alternates: { canonical: '/new' },
 };
-export const revalidate = 60;
 
 export default async function NewPage({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
   const { query, page } = parseShopParams(searchParams, { newArrival: true, sort: 'newest' });

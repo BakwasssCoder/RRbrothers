@@ -7,7 +7,6 @@ import { getGiftSetBySlug } from '@/lib/queries';
 import { formatPrice, discountPercent } from '@/lib/utils';
 import { GiftSetBuy } from '@/components/product/gift-set-buy';
 
-export const revalidate = 120;
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const g = await getGiftSetBySlug(params.slug);

@@ -11,7 +11,6 @@ export const metadata: Metadata = {
   title: 'Shop All',
   description: 'Every piece in the RR BROTHERS archive — watches, fragrance, attar, eyewear and accessories.',
 };
-export const revalidate = 60;
 
 export default async function ShopPage({ searchParams }:
   { searchParams: Record<string, string | string[] | undefined> }) {

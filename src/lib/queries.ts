@@ -1,6 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
 import { createClient } from '@/lib/supabase/server';
+import { rethrowIfNextBailout } from '@/lib/next-bailout';
 import type {
   Banner, Category, CategoryAttribute, Collection, GiftSet,
   HomepageSection, Product, Review, SiteSettings,
@@ -14,25 +15,40 @@ const PRODUCT_SELECT = `
   inventory(id,product_id,variant_id,stock,reserved,sold)
 `;
 
+/** Used when the database is unreachable so the shell still renders. */
+const DEFAULT_SETTINGS = {
+  brand_name: 'RR BROTHERS', tagline: 'TIME. SCENT. STYLE.',
+  currency: 'INR', accent_color: '#C9A227',
+  announcement_enabled: true, announcement_text: 'FREE SHIPPING ABOVE ₹999',
+  shipping_fee: 79, free_shipping_threshold: 999, express_shipping_fee: 149,
+  cod_enabled: true, cod_fee: 49, cod_max_order_value: 5000, return_window_days: 7,
+} as SiteSettings;
+
 export const getSettings = cache(async (): Promise<SiteSettings> => {
-  const sb = createClient();
-  const { data } = await sb.from('site_settings').select('*').eq('id', true).single();
-  return (data ?? {
-    brand_name: 'RR BROTHERS', tagline: 'TIME. SCENT. STYLE.',
-    currency: 'INR', accent_color: '#C9A227',
-    announcement_enabled: true, announcement_text: 'FREE SHIPPING ABOVE ₹999',
-    shipping_fee: 79, free_shipping_threshold: 999, express_shipping_fee: 149,
-    cod_enabled: true, cod_fee: 49, cod_max_order_value: 5000, return_window_days: 7,
-  }) as SiteSettings;
+  try {
+    const sb = createClient();
+    const { data } = await sb.from('site_settings').select('*').eq('id', true).single();
+    return (data ?? DEFAULT_SETTINGS) as SiteSettings;
+  } catch (e) {
+    rethrowIfNextBailout(e);
+    console.warn('[getSettings]', (e as Error).message);
+    return DEFAULT_SETTINGS;
+  }
 });
 
 export const getNavCategories = cache(async (): Promise<Category[]> => {
-  const sb = createClient();
-  const { data } = await sb.from('categories').select('*')
-    .eq('is_active', true).order('sort_order');
-  const all = (data ?? []) as Category[];
-  const roots = all.filter((c) => !c.parent_id);
-  return roots.map((r) => ({ ...r, children: all.filter((c) => c.parent_id === r.id) }));
+  try {
+    const sb = createClient();
+    const { data } = await sb.from('categories').select('*')
+      .eq('is_active', true).order('sort_order');
+    const all = (data ?? []) as Category[];
+    const roots = all.filter((c) => !c.parent_id);
+    return roots.map((r) => ({ ...r, children: all.filter((c) => c.parent_id === r.id) }));
+  } catch (e) {
+    rethrowIfNextBailout(e);
+    console.warn('[getNavCategories]', (e as Error).message);
+    return [];
+  }
 });
 
 export const getCategoryBySlug = cache(async (slug: string) => {
@@ -52,10 +68,16 @@ export const getCategoryAttributes = cache(async (categoryId: string): Promise<C
 });
 
 export const getHomepageSections = cache(async (): Promise<HomepageSection[]> => {
-  const sb = createClient();
-  const { data } = await sb.from('homepage_sections').select('*')
-    .eq('is_enabled', true).order('sort_order');
-  return (data ?? []) as HomepageSection[];
+  try {
+    const sb = createClient();
+    const { data } = await sb.from('homepage_sections').select('*')
+      .eq('is_enabled', true).order('sort_order');
+    return (data ?? []) as HomepageSection[];
+  } catch (e) {
+    rethrowIfNextBailout(e);
+    console.warn('[getHomepageSections]', (e as Error).message);
+    return [];
+  }
 });
 
 export const getActiveHeroBanner = cache(async (): Promise<Banner | null> => {
@@ -87,7 +109,12 @@ export interface ProductQuery {
 }
 
 export async function getProducts(q: ProductQuery = {}): Promise<{ products: Product[]; count: number }> {
-  const sb = createClient();
+  let sb: ReturnType<typeof createClient>;
+  try { sb = createClient(); } catch (e) {
+    rethrowIfNextBailout(e);
+    console.warn('[getProducts]', (e as Error).message);
+    return { products: [], count: 0 };
+  }
   let categoryIds = q.categoryIds;
 
   if (q.categorySlug) {

@@ -5,7 +5,6 @@ import { getProducts } from '@/lib/queries';
 import { createClient } from '@/lib/supabase/server';
 import { ProductGrid } from '@/components/shop/product-grid';
 
-export const revalidate = 120;
 
 async function getCollection(slug: string) {
   const sb = createClient();

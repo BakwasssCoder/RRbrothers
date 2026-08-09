@@ -17,6 +17,11 @@ const sans = Inter({ subsets: ['latin'], variable: '--font-sans', display: 'swap
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 
+// Every page reads the Supabase session cookie and live stock levels, so the
+// whole app renders per request. This also keeps the build free of any
+// database dependency.
+export const dynamic = 'force-dynamic';
+
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getSettings();
   return {

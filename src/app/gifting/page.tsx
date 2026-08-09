@@ -12,7 +12,6 @@ export const metadata: Metadata = {
   description: 'Curated gift sets and gifting ideas from RR BROTHERS — watches, fragrance, attar and accessories, boxed and ready.',
   alternates: { canonical: '/gifting' },
 };
-export const revalidate = 120;
 
 const OCCASIONS = [
   { label: 'For Him', href: '/shop?a_gender=Men' },

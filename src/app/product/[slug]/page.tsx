@@ -15,12 +15,17 @@ import { Stars } from '@/components/ui/stars';
 import { effectivePrice, formatDate } from '@/lib/utils';
 import { Truck, RotateCcw, ShieldCheck } from 'lucide-react';
 
-export const revalidate = 120;
 
 export async function generateStaticParams() {
-  const sb = createStaticClient();
-  const { data } = await sb.from('products').select('slug').eq('status', 'published').limit(200);
-  return (data ?? []).map((p) => ({ slug: p.slug }));
+  try {
+    const sb = createStaticClient();
+    if (!sb) return [];
+    const { data } = await sb.from('products').select('slug').eq('status', 'published').limit(200);
+    return (data ?? []).map((p) => ({ slug: p.slug }));
+  } catch (e) {
+    console.warn('[generateStaticParams] products:', (e as Error).message);
+    return [];
+  }
 }
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {

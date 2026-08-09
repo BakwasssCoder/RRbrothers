@@ -11,12 +11,18 @@ import { ProductGrid } from '@/components/shop/product-grid';
 import { Pagination } from '@/components/shop/pagination';
 import { createStaticClient } from '@/lib/supabase/static';
 
-export const revalidate = 60;
 
 export async function generateStaticParams() {
-  const sb = createStaticClient();
-  const { data } = await sb.from('categories').select('slug').eq('is_active', true);
-  return (data ?? []).map((c) => ({ slug: c.slug }));
+  try {
+    const sb = createStaticClient();
+    if (!sb) return [];
+    const { data } = await sb.from('categories').select('slug').eq('is_active', true);
+    return (data ?? []).map((c) => ({ slug: c.slug }));
+  } catch (e) {
+    // Never fail the build over prerendering — these routes render on demand.
+    console.warn('[generateStaticParams] categories:', (e as Error).message);
+    return [];
+  }
 }
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
